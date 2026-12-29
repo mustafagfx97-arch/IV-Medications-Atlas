@@ -1,0 +1,5 @@
+const CACHE='iv-atlas-v1';
+const CORE=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon.png','./icon-512.png','./vendor/pdf.mjs','./vendor/pdf.worker.mjs'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);const response=await fetch('./assets.json',{cache:'no-store'});if(!response.ok)throw Error('Asset manifest missing');const assets=await response.json();await c.addAll([...new Set([...CORE,...assets])]);await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('iv-atlas-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith((async()=>{const c=await caches.open(CACHE);const hit=await c.match(e.request);if(hit)return hit;try{const r=await fetch(e.request);if(r.ok)await c.put(e.request,r.clone());return r}catch(err){if(e.request.mode==='navigate')return (await c.match('./index.html'))||Response.error();return Response.error()}})())});
